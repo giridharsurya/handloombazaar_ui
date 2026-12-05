@@ -1,19 +1,27 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import api from "@/lib/api";
 import ShopProductsRibbon from "@/components/Ribbon/ShopProductsRibbon";
 import FilterHeader from "@/components/FilterHeader/FilterHeader";
 import Pagination from "@/components/Product/Pagination";
 import type { PaginatedShopsResponse, ProductListItem, ShopStatusResponse } from "@/types/apiTypes";
 
+export type ShopsInitialData = {
+  shops: ShopStatusResponse[];
+  totalShops: number;
+  productsMap: Record<string, ProductListItem[]>;
+};
+
 const pendingShopsRequests = new Map<string, Promise<PaginatedShopsResponse>>();
 const pendingShopProductsRequests = new Map<string, Promise<ProductListItem[]>>();
 
-export default function ShopsPageContent() {
+export default function ShopsPageContent({ initialData }: { initialData?: ShopsInitialData }) {
   const [sortBy, setSortBy] = useState<"newest" | "most-viewed" | "product-count">("newest");
   const [currentPage, setCurrentPage] = useState(1);
   const itemsPerPage = 20;
+  const skipInitialShopsFetchRef = useRef(Boolean(initialData));
+  const skipInitialProductsFetchRef = useRef(Boolean(initialData));
 
   const handleSortChange = (sort: "price-low" | "price-high" | "newest" | "most-viewed" | "product-count") => {
     if (sort === "newest" || sort === "most-viewed" || sort === "product-count") {
@@ -24,16 +32,21 @@ export default function ShopsPageContent() {
 
   const [isHeaderSticky, setIsHeaderSticky] = useState(true);
 
-  const [shops, setShops] = useState<ShopStatusResponse[]>([]);
-  const [totalShops, setTotalShops] = useState(0);
-  const [loading, setLoading] = useState(true);
-  const [productsMap, setProductsMap] = useState<Record<string, ProductListItem[]>>({});
+  const [shops, setShops] = useState<ShopStatusResponse[]>(initialData?.shops ?? []);
+  const [totalShops, setTotalShops] = useState(initialData?.totalShops ?? 0);
+  const [loading, setLoading] = useState(!initialData);
+  const [productsMap, setProductsMap] = useState<Record<string, ProductListItem[]>>(initialData?.productsMap ?? {});
 
   useEffect(() => {
     setIsHeaderSticky(true);
   }, []);
 
   useEffect(() => {
+    if (skipInitialShopsFetchRef.current && sortBy === "newest" && currentPage === 1) {
+      skipInitialShopsFetchRef.current = false;
+      return;
+    }
+
     const requestKey = `${sortBy}:${currentPage}:${itemsPerPage}`;
     if (pendingShopsRequests.has(requestKey)) {
       return;
@@ -64,6 +77,10 @@ export default function ShopsPageContent() {
   }, [sortBy, currentPage, itemsPerPage]);
 
   React.useEffect(() => {
+    if (skipInitialProductsFetchRef.current) {
+      skipInitialProductsFetchRef.current = false;
+      return;
+    }
     if (!shops || shops.length === 0) return;
 
     let mounted = true;

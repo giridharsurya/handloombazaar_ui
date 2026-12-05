@@ -9,17 +9,40 @@ import type { Product, Shop } from "@/types";
 
 const pendingProductDetailsFetches = new Map<string, Promise<Product>>();
 
-export default function SareeDetailsPageClient() {
+function toShopSummary(product: Product | null | undefined): Shop | null {
+  if (!product?.shop) return null;
+  return {
+    id: product.shop.display_id,
+    shop_slug: product.shop.shop_slug,
+    name: product.shop.name,
+    logo_url: product.shop.shop_logo_url,
+  };
+}
+
+type SareeDetailsPageClientProps = {
+  initialProduct?: Product | null;
+};
+
+export default function SareeDetailsPageClient({ initialProduct = null }: SareeDetailsPageClientProps) {
   const { id } = useParams() as { id?: string };
   const api = useApi();
   const { auth, isLoading } = useAuth();
-  const [product, setProduct] = useState<Product | null>(null);
-  const [shop, setShop] = useState<Shop | null>(null);
+  const [product, setProduct] = useState<Product | null>(initialProduct);
+  const [shop, setShop] = useState<Shop | null>(() => toShopSummary(initialProduct));
   const [variants, setVariants] = useState<Product[]>([]);
   const [similarFromShop, setSimilarFromShop] = useState<Product[]>([]);
   const [similarFromOtherShops, setSimilarFromOtherShops] = useState<Product[]>([]);
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState<boolean>(!initialProduct);
   const [error, setError] = useState<string>("");
+
+  useEffect(() => {
+    if (initialProduct && (!id || initialProduct.display_id === id)) {
+      setProduct(initialProduct);
+      setShop(toShopSummary(initialProduct));
+      setLoading(false);
+      setError("");
+    }
+  }, [initialProduct, id]);
 
   useEffect(() => {
     let cancelled = false;
@@ -28,7 +51,10 @@ export default function SareeDetailsPageClient() {
       if (!id) return;
       if (isLoading) return;
 
-      setLoading(true);
+      const hasMatchingInitialProduct = Boolean(initialProduct && initialProduct.display_id === id);
+      if (!hasMatchingInitialProduct) {
+        setLoading(true);
+      }
       setError("");
 
       try {
@@ -49,18 +75,12 @@ export default function SareeDetailsPageClient() {
         if (cancelled) return;
 
         setProduct(fetchedProduct);
-        setShop(
-          fetchedProduct.shop
-            ? {
-                id: fetchedProduct.shop.display_id,
-                name: fetchedProduct.shop.name,
-                logo_url: fetchedProduct.shop.shop_logo_url,
-              }
-            : null
-        );
+        setShop(toShopSummary(fetchedProduct));
       } catch (err: any) {
         if (cancelled) return;
-        setError(err?.message || "Product not found");
+        if (!hasMatchingInitialProduct) {
+          setError(err?.message || "Product not found");
+        }
       } finally {
         if (pendingProductDetailsFetches.get(id)) {
           pendingProductDetailsFetches.delete(id);
@@ -74,7 +94,7 @@ export default function SareeDetailsPageClient() {
     return () => {
       cancelled = true;
     };
-  }, [id, isLoading, api, auth]);
+  }, [id, isLoading, api, auth, initialProduct]);
 
   useEffect(() => {
     let cancelled = false;

@@ -61,7 +61,7 @@ export default async function FeaturedPage() {
               name: "Featured Mangalagiri Sarees",
               description: metadata.description || "Featured Mangalagiri handloom sarees and Andhra Pradesh cotton weaves from local weaving heritage.",
               url: "https://handloomstores.com/featured",
-              itemCount: 0,
+              itemCount: initialData.totalProducts,
             })
           ),
         }}

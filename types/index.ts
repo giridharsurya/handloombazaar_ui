@@ -65,6 +65,7 @@ export interface Product {
 export interface IconProps {
   imageUrl?: string;
   label?: string;
+  href?: string;
   onClick?: () => void;
   variant?: "shop" | "category" | "default";
 }

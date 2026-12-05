@@ -1,7 +1,16 @@
+import { cache } from "react";
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import ShopPageClient from "./ShopPageClient";
-import { buildEntityMetadata, fetchPublicJson, truncateText, jsonLdScript, buildShopJsonLd } from "@/lib/seo";
+import {
+  buildEntityMetadata,
+  fetchPublicJson,
+  truncateText,
+  jsonLdScript,
+  buildShopJsonLd,
+  buildBreadcrumbJsonLd,
+  resolveSeoImageUrl,
+} from "@/lib/seo";
 import type { AnnouncementBanner, ProductFilterAttribute, ProductListItem, ProductsResponse, ShopDetail, PaginatedCollectionsResponse } from "@/types/apiTypes";
 import type { CollectionMemberItem, ShopCollectionItem, ShopDetailsInitialData } from "@/components/Shop/ShopDetailsPage";
 
@@ -10,6 +19,14 @@ type ShopPageData = ShopDetail & {
   approved?: boolean;
   is_active?: boolean;
 };
+
+const getServerShop = cache(async (id: string): Promise<ShopPageData | null> => {
+  try {
+    return await fetchPublicJson<ShopPageData>(`/api/shops/${encodeURIComponent(id)}`);
+  } catch {
+    return null;
+  }
+});
 
 async function fetchShopOverviewData(shopId: string): Promise<ShopDetailsInitialData> {
   const [shopCollections, systemCollections, announcements, filterAttributes] = await Promise.all([
@@ -47,100 +64,118 @@ async function fetchShopOverviewData(shopId: string): Promise<ShopDetailsInitial
   return { collections, collectionMembers, announcements: announcements.items || [], filterAttributes };
 }
 
-async function fetchShopPageData(id: string): Promise<{ shop: ShopPageData; products: ProductListItem[]; initialData: ShopDetailsInitialData }> {
-  const shop = await fetchPublicJson<ShopPageData>(`/api/shops/${encodeURIComponent(id)}`);
+async function fetchShopExtras(shopDisplayId: string): Promise<{ products: ProductListItem[]; initialData: ShopDetailsInitialData }> {
   const [productsResponse, initialData] = await Promise.all([
     fetchPublicJson<ProductsResponse>(
-    `/api/products?page=1&page_size=20&shop_display_id=${encodeURIComponent(shop.display_id)}`,
+      `/api/products?page=1&page_size=20&shop_display_id=${encodeURIComponent(shopDisplayId)}`,
     ),
-    fetchShopOverviewData(shop.display_id),
+    fetchShopOverviewData(shopDisplayId),
   ]);
 
   return {
-    shop,
     products: productsResponse.data?.items || [],
     initialData,
   };
 }
 
 export async function generateMetadata({ params }: { params: Promise<{ id: string }> }): Promise<Metadata> {
-  try {
-    const { id } = await params;
-    const shop = await fetchPublicJson<{ name: string; description?: string | null; city?: string | null; address?: string | null; website_url?: string | null; phone_number?: string | null; instagram_url?: string | null; facebook_url?: string | null; youtube_url?: string | null; email?: string | null; shop_slug?: string | null; approved?: boolean; is_active?: boolean }> (`/api/shops/${encodeURIComponent(id)}`);
-    const canonicalSlug = shop.shop_slug || id;
-    const canonicalPath = `/shops/${encodeURIComponent(canonicalSlug)}`;
-    const isPublicShop = Boolean(shop.approved && shop.is_active && shop.shop_slug);
+  const { id } = await params;
+  const shop = await getServerShop(id);
 
-    const title = `${shop.name} | Mangalagiri Handloom Store`;
-    const description = truncateText(
-      shop.description || `${shop.name} in ${shop.city || "Andhra Pradesh"} offers authentic Mangalagiri handloom sarees, cotton weaves, and heritage craftsmanship from local weaving traditions.`,
-      180,
-    );
-
-    return buildEntityMetadata({
-      title,
-      description,
-      path: canonicalPath,
-      keywords: [
-        shop.name,
-        shop.city,
-        shop.address,
-        "Mangalagiri handloom store",
-        "Andhra Pradesh weaving shop",
-        "Mangalagiri cotton sarees",
-        "handwoven sarees from Andhra Pradesh",
-        shop.instagram_url,
-        shop.website_url,
-      ],
-      robots: isPublicShop ? undefined : { index: false, follow: false },
-    });
-  } catch {
+  if (!shop) {
     return {
       title: "Mangalagiri Handloom Store | Andhra Pradesh",
       description: "Explore authentic Mangalagiri handloom stores and Andhra Pradesh weaving shops for handcrafted cotton sarees.",
       robots: { index: false, follow: false },
     };
   }
+
+  const canonicalSlug = shop.shop_slug || id;
+  const canonicalPath = `/shops/${encodeURIComponent(canonicalSlug)}`;
+  const isPublicShop = Boolean(shop.approved && shop.is_active && shop.shop_slug);
+
+  const title = `${shop.name} | Mangalagiri Handloom Store`;
+  const description = truncateText(
+    shop.description || `${shop.name} in ${shop.city || "Andhra Pradesh"} offers authentic Mangalagiri handloom sarees, cotton weaves, and heritage craftsmanship from local weaving traditions.`,
+    180,
+  );
+
+  return buildEntityMetadata({
+    title,
+    description,
+    path: canonicalPath,
+    ogImage: resolveSeoImageUrl(shop.shop_logo_url),
+    keywords: [
+      shop.name,
+      shop.city,
+      shop.address,
+      "Mangalagiri handloom store",
+      "Andhra Pradesh weaving shop",
+      "Mangalagiri cotton sarees",
+      "handwoven sarees from Andhra Pradesh",
+      shop.instagram_url,
+      shop.website_url,
+    ],
+    robots: isPublicShop ? undefined : { index: false, follow: false },
+  });
 }
 
 export default async function ShopPage({ params }: { params: Promise<{ id: string }> }) {
-  try {
-    const { id } = await params;
-    const { shop, products, initialData } = await fetchShopPageData(id);
+  const { id } = await params;
+  const shop = await getServerShop(id);
 
-    if (!shop.approved || !shop.is_active || !shop.shop_slug) {
-      return <ShopPageClient />;
-    }
-
-    if (shop.shop_slug && shop.shop_slug !== id) {
-      redirect(`/shops/${encodeURIComponent(shop.shop_slug)}`);
-    }
-
-    const shopUrl = `https://handloomstores.com/shops/${encodeURIComponent(shop.shop_slug || id)}`;
-
-    return (
-      <>
-        <script
-          type="application/ld+json"
-          dangerouslySetInnerHTML={{
-            __html: jsonLdScript(
-              buildShopJsonLd({
-                name: shop.name,
-                description: shop.description,
-                url: shopUrl,
-                city: shop.city,
-                address: shop.address,
-                telephone: shop.phone_number,
-                sameAs: [shop.instagram_url, shop.facebook_url, shop.youtube_url, shop.website_url],
-                image: shop.shop_logo_url,
-              })
-            ),
-          }}
-        />
-        <ShopPageClient initialShop={shop} initialProducts={products} initialData={initialData} />
-      </>
-    );
-  } catch {
+  if (!shop || !shop.approved || !shop.is_active || !shop.shop_slug) {
     return <ShopPageClient />;
   }
+
+  if (shop.shop_slug !== id) {
+    redirect(`/shops/${encodeURIComponent(shop.shop_slug)}`);
+  }
+
+  let products: ProductListItem[] = [];
+  let initialData: ShopDetailsInitialData | undefined;
+  try {
+    const extras = await fetchShopExtras(shop.display_id);
+    products = extras.products;
+    initialData = extras.initialData;
+  } catch {
+    // Render shop metadata and shell even if secondary overview fetches fail.
+  }
+
+  const shopUrl = `https://handloomstores.com/shops/${encodeURIComponent(shop.shop_slug)}`;
+
+  return (
+    <>
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{
+          __html: jsonLdScript(
+            buildShopJsonLd({
+              name: shop.name,
+              description: shop.description,
+              url: shopUrl,
+              city: shop.city,
+              address: shop.address,
+              telephone: shop.phone_number,
+              sameAs: [shop.instagram_url, shop.facebook_url, shop.youtube_url, shop.website_url],
+              image: shop.shop_logo_url,
+            })
+          ),
+        }}
+      />
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{
+          __html: jsonLdScript(
+            buildBreadcrumbJsonLd([
+              { name: "Home", url: "https://handloomstores.com/" },
+              { name: "Shops", url: "https://handloomstores.com/shops" },
+              { name: shop.name, url: shopUrl },
+            ])
+          ),
+        }}
+      />
+      <ShopPageClient initialShop={shop} initialProducts={products} initialData={initialData} />
+    </>
+  );
 }

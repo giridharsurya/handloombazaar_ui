@@ -55,51 +55,114 @@ export function buildItemListJsonLd({
   };
 }
 
+export function resolveSeoImageUrl(src?: string | null): string | undefined {
+  if (!src) return undefined;
+  const trimmed = String(src).trim();
+  if (!trimmed || trimmed.startsWith("blob:") || trimmed.startsWith("data:")) return undefined;
+  if (trimmed.startsWith("http://") || trimmed.startsWith("https://")) return trimmed;
+  const apiBase = getApiBaseUrl();
+  const path = trimmed.startsWith("/") ? trimmed : `/${trimmed}`;
+  return `${apiBase}${path}`;
+}
+
 export function buildProductJsonLd({
   name,
   description,
   url,
+  sku,
   image,
+  images,
   price,
+  discountPrice,
+  inStock = true,
   currency = "INR",
   brand,
   shopName,
+  material,
+  color,
+  attributes,
 }: {
   name: string;
   description?: string | null;
   url: string;
+  sku?: string | null;
   image?: string | null;
+  images?: Array<string | null | undefined>;
   price?: number | null;
+  discountPrice?: number | null;
+  inStock?: boolean;
   currency?: string;
   brand?: string | null;
   shopName?: string | null;
+  material?: string | null;
+  color?: string | null;
+  attributes?: Array<{ name?: string | null; value?: string | null }>;
 }) {
+  const resolvedImages = Array.from(
+    new Set(
+      [...(images || []), image]
+        .map((item) => resolveSeoImageUrl(item))
+        .filter((item): item is string => Boolean(item))
+    )
+  );
+
+  const parsedDiscount = discountPrice !== null && discountPrice !== undefined ? Number(discountPrice) : NaN;
+  const parsedBase = price !== null && price !== undefined ? Number(price) : NaN;
+  const effectivePrice =
+    Number.isFinite(parsedDiscount) && parsedDiscount > 0
+      ? parsedDiscount
+      : Number.isFinite(parsedBase) && parsedBase > 0
+        ? parsedBase
+        : null;
+
+  const additionalProperty = (attributes || [])
+    .filter((attr) => Boolean(String(attr?.name || "").trim()) && Boolean(String(attr?.value || "").trim()))
+    .map((attr) => ({
+      "@type": "PropertyValue",
+      name: String(attr.name).trim(),
+      value: String(attr.value).trim(),
+    }));
+
   return {
     "@context": "https://schema.org",
     "@type": "Product",
     name,
-    description: description || `${name} by ${shopName || brand || "Handloom Stores"} is an authentic Mangalagiri handloom saree from Andhra Pradesh.` ,
-    image: image ? [image] : undefined,
+    sku: sku || undefined,
+    description:
+      description ||
+      `${name} by ${shopName || brand || "Handloom Stores"} is an authentic Mangalagiri handloom saree from Andhra Pradesh.`,
+    image: resolvedImages.length > 0 ? resolvedImages : undefined,
     url,
+    material: material || undefined,
+    color: color || undefined,
     brand: {
       "@type": "Brand",
       name: brand || shopName || "Handloom Stores",
     },
-    offers: price
-      ? {
-          "@type": "Offer",
-          priceCurrency: currency,
-          price,
-          availability: "https://schema.org/InStock",
-          itemCondition: "https://schema.org/NewCondition",
-        }
-      : undefined,
+    offers:
+      effectivePrice !== null
+        ? {
+            "@type": "Offer",
+            url,
+            priceCurrency: currency,
+            price: effectivePrice,
+            availability: inStock ? "https://schema.org/InStock" : "https://schema.org/OutOfStock",
+            itemCondition: "https://schema.org/NewCondition",
+            seller: shopName
+              ? {
+                  "@type": "Organization",
+                  name: shopName,
+                }
+              : undefined,
+          }
+        : undefined,
     manufacturer: shopName
       ? {
           "@type": "Organization",
           name: shopName,
         }
       : undefined,
+    additionalProperty: additionalProperty.length > 0 ? additionalProperty : undefined,
   };
 }
 
@@ -122,14 +185,15 @@ export function buildShopJsonLd({
   sameAs?: Array<string | null | undefined>;
   image?: string | null;
 }) {
+  const resolvedImage = resolveSeoImageUrl(image);
   return {
     "@context": "https://schema.org",
     "@type": "LocalBusiness",
     name,
     description: description || `${name} offers authentic Mangalagiri handloom sarees and Andhra Pradesh cotton weaves from trusted local weaving traditions.`,
     url,
-    logo: image || undefined,
-    image: image || undefined,
+    logo: resolvedImage || undefined,
+    image: resolvedImage || undefined,
     telephone: telephone || undefined,
     areaServed: "Andhra Pradesh",
     address: address || city
@@ -145,6 +209,19 @@ export function buildShopJsonLd({
   };
 }
 
+export function buildBreadcrumbJsonLd(items: Array<{ name: string; url: string }>) {
+  return {
+    "@context": "https://schema.org",
+    "@type": "BreadcrumbList",
+    itemListElement: items.map((item, index) => ({
+      "@type": "ListItem",
+      position: index + 1,
+      name: item.name,
+      item: item.url,
+    })),
+  };
+}
+
 export function buildCollectionJsonLd({
   name,
   description,
@@ -156,13 +233,14 @@ export function buildCollectionJsonLd({
   url: string;
   image?: string | null;
 }) {
+  const resolvedImage = resolveSeoImageUrl(image);
   return {
     "@context": "https://schema.org",
     "@type": "CollectionPage",
     name,
     description: description || `${name} is a curated Mangalagiri handloom collection celebrating Andhra Pradesh weaving heritage, cotton sarees, and handcrafted textile stories.`,
     url,
-    image: image || undefined,
+    image: resolvedImage || undefined,
   };
 }
 
@@ -238,6 +316,7 @@ export function buildEntityMetadata({
       .filter((value) => value.length > 0)
   )].slice(0, 25);
   const canonicalUrl = new URL(path, "https://handloomstores.com").toString();
+  const resolvedOgImage = resolveSeoImageUrl(ogImage) || "https://handloomstores.com/images/logo.png";
 
   return {
     title,
@@ -253,7 +332,13 @@ export function buildEntityMetadata({
       type: "website",
       siteName: "Handloom Stores",
       url: canonicalUrl,
-      images: ogImage ? [ogImage] : undefined,
+      images: [resolvedOgImage],
+    },
+    twitter: {
+      card: "summary_large_image",
+      title,
+      description: safeDescription,
+      images: [resolvedOgImage],
     },
   };
 }

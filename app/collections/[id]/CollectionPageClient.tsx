@@ -11,28 +11,39 @@ import FilterHeader from "@/components/FilterHeader/FilterHeader";
 import SareesFilter, { FilterState } from "@/components/Filters/SareesFilter";
 import type { Collection, ProductListItem, ProductFilterAttribute } from "@/types/apiTypes";
 
-function SystemCollectionProductsInner() {
+export type CollectionPageInitialData = {
+  collection: Collection;
+  products: ProductListItem[];
+  totalProducts: number;
+  filterAttributes: ProductFilterAttribute[];
+};
+
+function SystemCollectionProductsInner({ initialData }: { initialData?: CollectionPageInitialData }) {
   const params = useParams<{ id: string }>();
   const collectionId = Number(params?.id);
   const api = useApi();
   const { setAllProducts } = useProductActions();
   const { isVariantMode, mainProductId, variantProductIds } = useVariantSelection();
 
+  const hasMatchingInitial = Boolean(initialData && initialData.collection.id === collectionId);
   const [currentPage, setCurrentPage] = useState(1);
   const itemsPerPage = 20;
-  const [collection, setCollection] = useState<Collection | null>(null);
-  const [pageProducts, setPageProducts] = useState<ProductListItem[]>([]);
-  const [totalProducts, setTotalProducts] = useState(0);
-  const [loadingProducts, setLoadingProducts] = useState(true);
+  const [collection, setCollection] = useState<Collection | null>(hasMatchingInitial ? initialData!.collection : null);
+  const [pageProducts, setPageProducts] = useState<ProductListItem[]>(hasMatchingInitial ? initialData!.products : []);
+  const [totalProducts, setTotalProducts] = useState(hasMatchingInitial ? initialData!.totalProducts : 0);
+  const [loadingProducts, setLoadingProducts] = useState(!hasMatchingInitial);
   const [productsError, setProductsError] = useState("");
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(!hasMatchingInitial);
   const [error, setError] = useState("");
   const [filters, setFilters] = useState<FilterState>({
     priceRange: [0, 25000],
     selectedAttributeOptionIds: {},
   });
   const [sortBy, setSortBy] = useState<"price-low" | "price-high" | "newest" | "most-viewed">("newest");
-  const [filterAttributes, setFilterAttributes] = useState<ProductFilterAttribute[]>([]);
+  const [filterAttributes, setFilterAttributes] = useState<ProductFilterAttribute[]>(
+    hasMatchingInitial ? initialData!.filterAttributes : [],
+  );
+  const skipInitialAttributesRef = useRef(hasMatchingInitial && (initialData?.filterAttributes?.length ?? 0) > 0);
 
   const handleSortChange = (sort: "price-low" | "price-high" | "newest" | "most-viewed" | "product-count") => {
     if (sort === "product-count") return;
@@ -52,6 +63,13 @@ function SystemCollectionProductsInner() {
   );
 
   useEffect(() => {
+    if (hasMatchingInitial) {
+      setCollection(initialData!.collection);
+      setLoading(false);
+      setError("");
+      return;
+    }
+
     if (!Number.isFinite(collectionId)) {
       setError("Invalid collection id.");
       setLoading(false);
@@ -89,15 +107,24 @@ function SystemCollectionProductsInner() {
     return () => {
       cancelled = true;
     };
-  }, [api, collectionId]);
+  }, [api, collectionId, hasMatchingInitial, initialData]);
 
   useEffect(() => {
     if (!Number.isFinite(collectionId)) return;
 
     let cancelled = false;
+    const isInitialDefaultQuery =
+      hasMatchingInitial &&
+      currentPage === 1 &&
+      sortBy === "newest" &&
+      filters.priceRange[0] === 0 &&
+      filters.priceRange[1] === 25000 &&
+      selectedAttributeOptionIds.length === 0;
 
     const loadProducts = async () => {
-      setLoadingProducts(true);
+      if (!isInitialDefaultQuery) {
+        setLoadingProducts(true);
+      }
       setProductsError("");
       try {
         const pageData = await api.collections.getProductsPage(collectionId, {
@@ -117,10 +144,12 @@ function SystemCollectionProductsInner() {
         setTotalProducts(pageData.total_count || 0);
       } catch (err) {
         if (cancelled) return;
-        const msg = err instanceof Error ? err.message : "Failed to load collection products";
-        setProductsError(msg);
-        setPageProducts([]);
-        setTotalProducts(0);
+        if (!isInitialDefaultQuery) {
+          const msg = err instanceof Error ? err.message : "Failed to load collection products";
+          setProductsError(msg);
+          setPageProducts([]);
+          setTotalProducts(0);
+        }
       } finally {
         if (!cancelled) setLoadingProducts(false);
       }
@@ -131,9 +160,14 @@ function SystemCollectionProductsInner() {
     return () => {
       cancelled = true;
     };
-  }, [api, collectionId, currentPage, itemsPerPage, filters, selectedAttributeOptionIds, sortBy]);
+  }, [api, collectionId, currentPage, itemsPerPage, filters, selectedAttributeOptionIds, sortBy, hasMatchingInitial]);
 
   useEffect(() => {
+    if (skipInitialAttributesRef.current) {
+      skipInitialAttributesRef.current = false;
+      return;
+    }
+
     let mounted = true;
 
     const loadFilterAttributes = async () => {
@@ -248,10 +282,10 @@ function SystemCollectionProductsInner() {
   );
 }
 
-export default function SystemCollectionProductsPage() {
+export default function SystemCollectionProductsPage({ initialData }: { initialData?: CollectionPageInitialData }) {
   return (
     <VariantSelectionProvider>
-      <SystemCollectionProductsInner />
+      <SystemCollectionProductsInner initialData={initialData} />
     </VariantSelectionProvider>
   );
 }

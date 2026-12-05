@@ -1,19 +1,18 @@
 "use client";
 
 import React from "react";
+import Link from "next/link";
 import { IconProps } from "@/types";
 import resolveImageUrl from "@/lib/resolveImage";
 
-export default function Icon({ imageUrl, label, onClick, variant = "default", size = 72 }: IconProps & { size?: number }) {
+export default function Icon({ imageUrl, label, href, onClick, variant = "default", size = 72 }: IconProps & { size?: number }) {
   const ringSize = size + 16; // outer ring is larger than image to create gap
   const innerSize = size;
+  const containerClassName =
+    "group relative flex flex-col items-center justify-start gap-2 p-2 bg-transparent transition-transform duration-200";
 
-  return (
-    <button
-      onClick={onClick}
-      aria-label={label}
-      className={`group relative flex flex-col items-center justify-start gap-2 p-2 bg-transparent transition-transform duration-200`}
-    >
+  const content = (
+    <>
       <div style={{ width: ringSize, height: ringSize }} className="relative flex items-center justify-center">
         {/* Rotating outer ring (separate element so the image itself doesn't rotate) */}
         <span
@@ -32,6 +31,25 @@ export default function Icon({ imageUrl, label, onClick, variant = "default", si
       </div>
 
       <div className="text-xs text-center text-gray-900 dark:text-gray-100 font-medium max-w-[88px] truncate">{label}</div>
+    </>
+  );
+
+  if (href) {
+    return (
+      <Link href={href} aria-label={label} className={containerClassName}>
+        {content}
+      </Link>
+    );
+  }
+
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      aria-label={label}
+      className={containerClassName}
+    >
+      {content}
     </button>
   );
 }

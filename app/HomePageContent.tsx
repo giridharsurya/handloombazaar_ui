@@ -1,8 +1,8 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
-import { usePathname, useRouter } from "next/navigation";
+import { usePathname } from "next/navigation";
 import ProductGrid from "@/components/Product/ProductGrid";
 import ShopRibbon from "@/components/Ribbon/ShopRibbon";
 import Ribbon from "@/components/Ribbon/Ribbon";
@@ -25,26 +25,30 @@ type HomePageContentProps = {
   initialData: HomepageData;
 };
 
+function resolveAnnouncementTarget(item: AnnouncementBanner): string {
+  const target = item.target ?? "/";
+  try {
+    const url = new URL(target, "https://handloomstores.com");
+    if (url.pathname === "/sarees" && item.title) {
+      url.searchParams.set("announcement_title", item.title);
+    }
+    return `${url.pathname}${url.search}${url.hash}`;
+  } catch {
+    return target;
+  }
+}
+
 export default function HomePageContent({ initialData }: HomePageContentProps) {
   const pathname = usePathname();
-  const router = useRouter();
   const [shops] = useState<HomeShopItem[]>(initialData.shops);
   const [announcements] = useState<AnnouncementBanner[]>(initialData.announcements);
   const [homepageRibbonRows] = useState<HomepageRibbonRow[]>(initialData.homepageRibbonRows);
   const [latestProducts] = useState<ProductListItem[]>(initialData.latestProducts);
 
-  const handleAnnouncementClick = (item: AnnouncementBanner) => {
-    const target = item.target ?? "/";
-    try {
-      const url = new URL(target, window.location.origin);
-      if (url.pathname === "/sarees" && item.title) {
-        url.searchParams.set("announcement_title", item.title);
-      }
-      router.push(`${url.pathname}${url.search}${url.hash}`);
-    } catch {
-      router.push(target);
-    }
-  };
+  const crawlableAnnouncements = useMemo(
+    () => announcements.map((item) => ({ ...item, target: resolveAnnouncementTarget(item) })),
+    [announcements],
+  );
 
   useEffect(() => {
     if (pathname !== "/") return;
@@ -55,14 +59,12 @@ export default function HomePageContent({ initialData }: HomePageContentProps) {
 
   return (
     <main className="min-h-screen w-full bg-white dark:bg-gray-950">
+      <h1 className="sr-only">Mangalagiri Handloom Sarees &amp; Andhra Pradesh Handloom Stores</h1>
       <div className="w-full px-4">
         <div className="w-full space-y-4">
-          <AnnouncementsRibbon items={announcements} onItemClick={handleAnnouncementClick} />
+          <AnnouncementsRibbon items={crawlableAnnouncements} />
 
-          <ShopRibbon shops={shops} onShopClick={(shop) => {
-            if (!shop.shop_slug) return;
-            router.push(`/shops/${shop.shop_slug}`);
-          }} />
+          <ShopRibbon shops={shops} />
 
           {homepageRibbonRows.length > 0 ? (
             <section className="space-y-4">

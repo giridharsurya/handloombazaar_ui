@@ -59,7 +59,7 @@ export default async function CollectionsPage() {
               name: "Mangalagiri Collections",
               description: metadata.description || "Curated Mangalagiri handloom collections and Andhra Pradesh textile stories for heritage cotton sarees.",
               url: "https://handloomstores.com/collections",
-              itemCount: 0,
+              itemCount: initialData.totalCollections,
             })
           ),
         }}

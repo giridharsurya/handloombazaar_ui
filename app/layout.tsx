@@ -46,6 +46,14 @@ export const metadata: Metadata = {
     siteName: "Handloom Stores",
     type: "website",
     locale: "en_US",
+    images: ["https://handloomstores.com/images/logo.png"],
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "Handloom Stores",
+    description:
+      "Discover authentic Mangalagiri handloom sarees, Andhra Pradesh cotton weaves, and trusted local weaving stores.",
+    images: ["https://handloomstores.com/images/logo.png"],
   },
   alternates: {
     canonical: "/",

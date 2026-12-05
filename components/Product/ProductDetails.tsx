@@ -27,6 +27,11 @@ export default function ProductDetails({
   const { auth } = useAuth();
   const [isEditOpen, setIsEditOpen] = useState(false);
   const [currentProduct, setCurrentProduct] = useState<Product>(product);
+
+  useEffect(() => {
+    setCurrentProduct(product);
+  }, [product]);
+
   const hasDiscountPrice = currentProduct?.discount_price !== null && currentProduct?.discount_price !== undefined;
 
   const currentShopDisplayId =
@@ -203,7 +208,9 @@ export default function ProductDetails({
   }, [isZoomOpen, selectedImage]);
 
   const createdOn = currentProduct.created_at ?? (currentProduct as any).created_on;
-  const formattedCreatedOn = createdOn ? new Date(createdOn).toLocaleDateString(undefined, { year: "numeric", month: "short", day: "numeric" }) : null;
+  const formattedCreatedOn = createdOn
+    ? new Date(createdOn).toLocaleDateString("en-IN", { year: "numeric", month: "short", day: "numeric", timeZone: "UTC" })
+    : null;
 
   React.useEffect(() => {
     const img = resolveItemImage(currentProduct);
@@ -212,9 +219,13 @@ export default function ProductDetails({
 
   return (
     <main className="min-h-screen bg-gradient-to-b from-white via-rose-50/20 to-amber-50/20 dark:from-gray-950 dark:via-gray-950 dark:to-gray-900 px-4 py-4">
-      <div className="mb-4 text-xs tracking-wide text-gray-500 dark:text-gray-400">
-        Home / Sarees / <span className="text-gray-700 dark:text-gray-200">{currentProduct.name}</span>
-      </div>
+      <nav aria-label="Breadcrumb" className="mb-4 text-xs tracking-wide text-gray-500 dark:text-gray-400">
+        <Link href="/" className="hover:text-rose-600 dark:hover:text-rose-400 transition-colors">Home</Link>
+        {" / "}
+        <Link href="/sarees" className="hover:text-rose-600 dark:hover:text-rose-400 transition-colors">Sarees</Link>
+        {" / "}
+        <span className="text-gray-700 dark:text-gray-200">{currentProduct.name}</span>
+      </nav>
 
       <section className="grid grid-cols-1 lg:grid-cols-[0.9fr_1.1fr] gap-8 items-start pb-3">
         <div className="grid grid-cols-[4.5rem_minmax(0,1fr)] gap-3 pb-1">
@@ -340,11 +351,11 @@ export default function ProductDetails({
             <p className="text-xs uppercase tracking-wide text-gray-500 dark:text-gray-400">MRP</p>
             {hasDiscountPrice ? (
               <>
-                <p className="text-lg text-gray-500 line-through">Rs. {currentProduct.price.toLocaleString()}</p>
-                <p className="text-3xl font-bold text-rose-600">Rs. {Number(currentProduct.discount_price).toLocaleString()}</p>
+                <p className="text-lg text-gray-500 line-through">Rs. {currentProduct.price.toLocaleString("en-IN")}</p>
+                <p className="text-3xl font-bold text-rose-600">Rs. {Number(currentProduct.discount_price).toLocaleString("en-IN")}</p>
               </>
             ) : (
-              <p className="text-3xl font-bold text-rose-600">Rs. {currentProduct.price.toLocaleString()}</p>
+              <p className="text-3xl font-bold text-rose-600">Rs. {currentProduct.price.toLocaleString("en-IN")}</p>
             )}
             <p className="text-sm text-gray-500 dark:text-gray-400">Inclusive of all taxes</p>
           </div>

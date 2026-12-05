@@ -1,4 +1,4 @@
-﻿import type { Metadata } from "next";
+import type { Metadata } from "next";
 import { Suspense } from "react";
 import SareesPageContent from "./SareesPageContent";
 import { jsonLdScript, buildItemListJsonLd } from "@/lib/seo";
@@ -37,14 +37,27 @@ async function getSareesInitialData(searchParams: Record<string, string | string
   };
 }
 
-export const metadata: Metadata = {
-  title: "Mangalagiri Handloom Sarees | Andhra Pradesh Cotton Weaves",
-  description:
-    "Browse authentic Mangalagiri handloom sarees from Andhra Pradesh, featuring fine cotton weaves, zari borders, and timeless handwoven heritage.",
-  alternates: {
-    canonical: "/sarees",
-  },
-};
+const SAREES_PAGE_DESCRIPTION =
+  "Browse authentic Mangalagiri handloom sarees from Andhra Pradesh, featuring fine cotton weaves, zari borders, and timeless handwoven heritage.";
+
+export async function generateMetadata({
+  searchParams,
+}: {
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
+}): Promise<Metadata> {
+  const params = await searchParams;
+  const searchParam = Array.isArray(params.search) ? params.search[0] : params.search;
+  const hasSearchQuery = Boolean(searchParam && searchParam.trim().length > 0);
+
+  return {
+    title: "Mangalagiri Handloom Sarees | Andhra Pradesh Cotton Weaves",
+    description: SAREES_PAGE_DESCRIPTION,
+    alternates: {
+      canonical: "/sarees",
+    },
+    robots: hasSearchQuery ? { index: false, follow: true } : undefined,
+  };
+}
 
 export default async function SareesPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   const initialData = await getSareesInitialData(await searchParams);
@@ -56,9 +69,9 @@ export default async function SareesPage({ searchParams }: { searchParams: Promi
           __html: jsonLdScript(
             buildItemListJsonLd({
               name: "Handloom Sarees",
-              description: metadata.description || "Authentic handloom sarees and artisan textiles.",
+              description: SAREES_PAGE_DESCRIPTION,
               url: "https://handloomstores.com/sarees",
-              itemCount: 0,
+              itemCount: initialData.totalProducts,
             })
           ),
         }}
