@@ -142,7 +142,7 @@ export default function CollectionsPageClient({ initialData }: { initialData: Co
                   <Ribbon
                     title={row.collection.name}
                     action={
-                      <Link href={`/collections/${row.collection.id}`} className="inline-flex items-center rounded-full bg-white px-4 py-2 text-sm font-semibold text-rose-600 shadow-sm transition hover:bg-slate-100">
+                      <Link href={`/collections/${row.collection.id}`} className="inline-flex items-center rounded-full bg-white px-4 py-2 text-sm font-semibold text-rose-600 shadow-sm transition hover:bg-slate-100 dark:border dark:border-gray-700 dark:bg-gray-800 dark:text-rose-400 dark:hover:bg-gray-700">
                         View all
                       </Link>
                     }
@@ -152,7 +152,7 @@ export default function CollectionsPageClient({ initialData }: { initialData: Co
                         <Product product={product} size="default" hideShop={false} />
                       </div>
                     )}
-                    className="!mx-0 !rounded-3xl !border !border-slate-200 !shadow-sm !py-6 !px-6"
+                    className="!mx-0 !rounded-3xl !border !border-slate-200 dark:!border-gray-800 !shadow-sm !py-6 !px-6"
                   />
                   {row.items.length === 0 ? (
                     <p className="mt-2 text-sm text-slate-500">No products yet in this collection.</p>

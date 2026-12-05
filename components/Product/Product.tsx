@@ -88,7 +88,7 @@ export default function Product({ product, size = "default", hideShop = false, h
         {(isOutOfStock || isInactive) && (
           <div className="absolute right-2 top-2 z-20 flex flex-col gap-1">
             {isOutOfStock ? (
-              <span className="rounded bg-amber-100 px-2 py-0.5 text-[10px] font-semibold text-amber-800">Out of stock</span>
+              <span className="rounded bg-amber-100 px-2 py-0.5 text-[10px] font-semibold text-amber-800 dark:bg-amber-900/60 dark:text-amber-200">Out of stock</span>
             ) : null}
             {isInactive ? (
               <span className="rounded bg-slate-200 px-2 py-0.5 text-[10px] font-semibold text-slate-700 dark:bg-slate-700 dark:text-slate-200">Inactive</span>
@@ -97,11 +97,11 @@ export default function Product({ product, size = "default", hideShop = false, h
         )}
 
         {/* Image Container */}
-        <div className={`relative bg-yellow-100 overflow-hidden ${isCompact ? "h-44" : "h-72"}`}>
+        <div className={`relative bg-yellow-100 dark:bg-gray-800 overflow-hidden ${isCompact ? "h-44" : "h-72"}`}>
           {product.image_url && !String(product.image_url).startsWith("blob:") ? (
             <BackendImage src={product.image_url} alt={product.name} fill style={{ objectFit: "cover" }} />
           ) : (
-            <div className="w-full h-full bg-gray-100" />
+            <div className="w-full h-full bg-gray-100 dark:bg-gray-800" />
           )}
         </div>
 
@@ -110,11 +110,11 @@ export default function Product({ product, size = "default", hideShop = false, h
           {/* Shop Info */}
           {!hideShop && (
             <div className={`flex min-w-0 items-center gap-2 pb-2 border-b border-gray-200 dark:border-gray-700 ${isCompact ? "mb-2" : "mb-3"}`}>
-              <div className={`relative rounded-full overflow-hidden flex-shrink-0 bg-gray-200 ${isCompact ? "w-6 h-6" : "w-8 h-8"}`}>
+              <div className={`relative rounded-full overflow-hidden flex-shrink-0 bg-gray-200 dark:bg-gray-800 ${isCompact ? "w-6 h-6" : "w-8 h-8"}`}>
                 {product.shop_logo_url && !String(product.shop_logo_url).startsWith("blob:") ? (
                     <BackendImage src={product.shop_logo_url} alt={shopName} fill style={{ objectFit: "cover" }} />
                 ) : (
-                  <div className="w-full h-full bg-gray-200" />
+                  <div className="w-full h-full bg-gray-200 dark:bg-gray-800" />
                 )}
               </div>
               <span
@@ -150,18 +150,18 @@ export default function Product({ product, size = "default", hideShop = false, h
                     ₹{formatPrice(parsedBasePrice)}
                   </span>
                   <div className="flex min-w-0 items-center gap-1">
-                    <span className={`font-bold text-rose-600 ${isCompact ? "text-xs" : "text-lg"}`}>
+                    <span className={`font-bold text-rose-600 dark:text-rose-400 ${isCompact ? "text-xs" : "text-lg"}`}>
                       ₹{formatPrice(parsedDiscountPrice)}
                     </span>
                     {discountPercentage !== null ? (
-                      <span className={`shrink-0 rounded bg-rose-100 px-1.5 py-0.5 font-semibold text-rose-700 ${isCompact ? "text-[9px]" : "text-[10px]"}`}>
+                      <span className={`shrink-0 rounded bg-rose-100 px-1.5 py-0.5 font-semibold text-rose-700 dark:bg-rose-950/70 dark:text-rose-300 ${isCompact ? "text-[9px]" : "text-[10px]"}`}>
                         {discountPercentage}% off
                       </span>
                     ) : null}
                   </div>
                 </>
               ) : hasValidBasePrice ? (
-                <span className={`font-bold text-rose-600 ${isCompact ? "text-xs" : "text-lg"}`}>
+                <span className={`font-bold text-rose-600 dark:text-rose-400 ${isCompact ? "text-xs" : "text-lg"}`}>
                   ₹{formatPrice(parsedBasePrice)}
                 </span>
               ) : (
@@ -170,7 +170,7 @@ export default function Product({ product, size = "default", hideShop = false, h
                 </span>
               )}
             </div>
-            <span className={`w-full text-left text-rose-600 ${isCompact ? "text-xs" : "text-sm font-medium"}`}>
+            <span className={`w-full text-left text-rose-600 dark:text-rose-400 ${isCompact ? "text-xs" : "text-sm font-medium"}`}>
               {viewLabel}
             </span>
           </div>

@@ -32,10 +32,10 @@ export default function Ribbon<T>({ items, renderItem, title, action, className 
   };
 
   return (
-    <section className={`relative bg-rose-50 py-4 -mx-4 px-4 ${className}`}>
+    <section className={`relative bg-rose-50 dark:bg-gray-900/75 border-y border-rose-100/80 dark:border-gray-800 py-4 -mx-4 px-4 ${className}`}>
       {title && (
         <div className="flex items-center justify-between mb-4">
-          <h2 className="text-xl font-bold text-gray-900">{title}</h2>
+          <h2 className="text-xl font-bold text-gray-900 dark:text-white">{title}</h2>
           {action}
         </div>
       )}
@@ -48,7 +48,7 @@ export default function Ribbon<T>({ items, renderItem, title, action, className 
             <button
               aria-label="Scroll left"
               onClick={() => scroll("left")}
-              className="w-8 h-8 rounded-full bg-white/90 dark:bg-black/80 flex items-center justify-center shadow-md hover:bg-white dark:hover:bg-black"
+              className="w-8 h-8 rounded-full bg-white/90 text-gray-800 border border-gray-200/80 dark:bg-gray-800/90 dark:text-gray-100 dark:border-gray-700 flex items-center justify-center shadow-md hover:bg-white dark:hover:bg-gray-700"
             >
               ‹
             </button>
@@ -82,7 +82,7 @@ export default function Ribbon<T>({ items, renderItem, title, action, className 
             <button
               aria-label="Scroll right"
               onClick={() => scroll("right")}
-              className="w-8 h-8 rounded-full bg-white/90 dark:bg-black/80 flex items-center justify-center shadow-md hover:bg-white dark:hover:bg-black"
+              className="w-8 h-8 rounded-full bg-white/90 text-gray-800 border border-gray-200/80 dark:bg-gray-800/90 dark:text-gray-100 dark:border-gray-700 flex items-center justify-center shadow-md hover:bg-white dark:hover:bg-gray-700"
             >
               ›
             </button>
