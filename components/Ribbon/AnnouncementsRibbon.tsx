@@ -47,7 +47,7 @@ export default function AnnouncementsRibbon({
           )}
         </div>
       )}
-      className="!mx-0 !rounded-3xl !border !border-slate-200 !shadow-sm !py-6 !px-6"
+      className="!mx-0 !rounded-3xl !border !border-slate-200 dark:!border-gray-800 !shadow-sm !py-6 !px-6"
     />
   );
 }

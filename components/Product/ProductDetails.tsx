@@ -422,20 +422,20 @@ export default function ProductDetails({
                 </p>
 
                 {productAttributes.length > 0 ? (
-                  <div className="mt-4 overflow-hidden rounded-md border border-slate-200">
+                  <div className="mt-4 overflow-hidden rounded-md border border-slate-200 dark:border-gray-700">
                     <table className="w-full border-collapse text-sm">
                       <tbody>
                         {productAttributes.map((attr, index) => (
-                          <tr key={`${attr.definition_id}-${attr.option_id}-${index}`} className="border-t border-slate-200 first:border-t-0">
-                            <td className="w-1/2 bg-slate-50 px-3 py-2 font-medium text-slate-600">{attr.name}</td>
-                            <td className="w-1/2 px-3 py-2 text-slate-900">{attr.value}</td>
+                          <tr key={`${attr.definition_id}-${attr.option_id}-${index}`} className="border-t border-slate-200 dark:border-gray-700 first:border-t-0">
+                            <td className="w-1/2 bg-slate-50 dark:bg-gray-800/80 px-3 py-2 font-medium text-slate-600 dark:text-gray-300">{attr.name}</td>
+                            <td className="w-1/2 bg-white dark:bg-gray-900/60 px-3 py-2 text-slate-900 dark:text-gray-100">{attr.value}</td>
                           </tr>
                         ))}
                       </tbody>
                     </table>
                   </div>
                 ) : (
-                  <p className="mt-3 text-sm text-slate-500">No product attributes available.</p>
+                  <p className="mt-3 text-sm text-slate-500 dark:text-gray-400">No product attributes available.</p>
                 )}
               </div>
             </details>
@@ -479,7 +479,7 @@ export default function ProductDetails({
             action={
               <Link
                 href={`/sarees?product_group_id=${encodeURIComponent(String(currentProduct.product_group_id))}`}
-                className="inline-flex items-center rounded-full bg-white px-4 py-2 text-sm font-semibold text-rose-600 shadow-sm transition hover:bg-slate-100"
+                className="inline-flex items-center rounded-full bg-white px-4 py-2 text-sm font-semibold text-rose-600 shadow-sm transition hover:bg-slate-100 dark:border dark:border-gray-700 dark:bg-gray-800 dark:text-rose-400 dark:hover:bg-gray-700"
               >
                 View all
               </Link>
@@ -509,12 +509,12 @@ export default function ProductDetails({
                   }
                   return params.toString();
                 })()}`}
-                className="inline-flex items-center rounded-full bg-white px-4 py-2 text-sm font-semibold text-rose-600 shadow-sm transition hover:bg-slate-100"
+                className="inline-flex items-center rounded-full bg-white px-4 py-2 text-sm font-semibold text-rose-600 shadow-sm transition hover:bg-slate-100 dark:border dark:border-gray-700 dark:bg-gray-800 dark:text-rose-400 dark:hover:bg-gray-700"
               >
                 View all
               </Link>
             ) : (
-              <span className="inline-flex items-center rounded-full bg-white px-4 py-2 text-sm font-semibold text-slate-400 shadow-sm">
+              <span className="inline-flex items-center rounded-full bg-white px-4 py-2 text-sm font-semibold text-slate-400 shadow-sm dark:border dark:border-gray-800 dark:bg-gray-800/60 dark:text-gray-500">
                 View all
               </span>
             )
@@ -541,7 +541,7 @@ export default function ProductDetails({
                 }
                 return params.toString();
               })()}`}
-              className="inline-flex items-center rounded-full bg-white px-4 py-2 text-sm font-semibold text-rose-600 shadow-sm transition hover:bg-slate-100"
+              className="inline-flex items-center rounded-full bg-white px-4 py-2 text-sm font-semibold text-rose-600 shadow-sm transition hover:bg-slate-100 dark:border dark:border-gray-700 dark:bg-gray-800 dark:text-rose-400 dark:hover:bg-gray-700"
             >
               View all
             </Link>

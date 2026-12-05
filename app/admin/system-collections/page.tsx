@@ -138,7 +138,7 @@ export default function AdminSystemCollectionsPage() {
                   <Ribbon
                     title={row.collection.name}
                     action={
-                      <Link href={`/admin/system-collections/${row.collection.id}`} className="inline-flex items-center rounded-full bg-white px-4 py-2 text-sm font-semibold text-rose-600 shadow-sm transition hover:bg-slate-100">
+                      <Link href={`/admin/system-collections/${row.collection.id}`} className="inline-flex items-center rounded-full bg-white px-4 py-2 text-sm font-semibold text-rose-600 shadow-sm transition hover:bg-slate-100 dark:border dark:border-gray-700 dark:bg-gray-800 dark:text-rose-400 dark:hover:bg-gray-700">
                         View all
                       </Link>
                     }
@@ -148,7 +148,7 @@ export default function AdminSystemCollectionsPage() {
                         <Product product={product} size="default" hideShop={true} />
                       </div>
                     )}
-                    className="!mx-0 !rounded-3xl !border !border-slate-200 !shadow-sm !py-6 !px-6"
+                    className="!mx-0 !rounded-3xl !border !border-slate-200 dark:!border-gray-800 !shadow-sm !py-6 !px-6"
                   />
                   {!row.collection.is_active ? (
                     <p className="mt-2 text-xs font-medium text-amber-700">This collection is currently inactive.</p>
